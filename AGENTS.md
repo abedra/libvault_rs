@@ -73,7 +73,9 @@ docker compose -f docker/docker-compose.yml --profile tls down
 
 ## Pitfalls
 
-- `cargo publish` releases the crate to crates.io. Do not run it unless asked.
+- Releases go through `.github/workflows/release.yml`, triggered by pushing a
+  `vX.Y.Z` tag (see `RELEASING.md`). Agents must not push tags or publish:
+  never run `cargo publish` without `--dry-run`.
 - The examples connect to `localhost:8200` over plain HTTP, and the setup in
   `examples/README.md` changes that Vault server (auth methods, policies, mounts,
   secrets). Use only a disposable server.
