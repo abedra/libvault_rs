@@ -17,6 +17,8 @@ Add this to your `Cargo.toml`
 libvault_rs = "0.0.5"
 ```
 
+Maintainers: see [RELEASING.md](RELEASING.md) to publish a new version.
+
 ## Feature Support
 
 The following tables show support for each of the secret backends, auth methods, and system endpoints. Because the surface area is so large, endpoints are implemented as needed. Pull requests are welcome. Feel free to file an issue or submit a pull request for additional support.

@@ -1,0 +1,82 @@
+# Publishes the crate when a version tag is pushed. See RELEASING.md.
+# crates.io trusted publishing is registered against this file's name and the
+# `release` environment, so renaming either one stops publishing.
+name: release
+
+# No `concurrency` group: a release must never be cancelled part way.
+on:
+  push:
+    tags: [ "v*.*.*" ]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - name: Check that the tag matches the version in Cargo.toml
+      env:
+        TAG: ${{ github.ref_name }}
+      run: |
+        version=$(cargo metadata --no-deps --format-version 1 | jq --exit-status --raw-output '.packages[0].version')
+        if [[ "$TAG" != "v$version" ]]; then
+          echo "::error::Tag $TAG does not match version $version in Cargo.toml (expected v$version)"
+          exit 1
+        fi
+
+  checks:
+    needs: verify
+    uses: ./.github/workflows/tests.yml
+
+  publish:
+    needs: [ verify, checks ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - name: Install Rust
+      run: |
+        rustup toolchain install stable --profile minimal
+        rustup default stable
+    # Exchanges the job's OIDC token for a short-lived crates.io token, which
+    # the action revokes when the job ends.
+    - name: Authenticate with crates.io
+      id: auth
+      uses: rust-lang/crates-io-auth-action@v1
+    - name: Publish
+      env:
+        CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+      run: cargo publish
+
+  # Separate from `publish` so that it can be rerun on its own.
+  github-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+    - name: Create the GitHub release
+      env:
+        GH_TOKEN: ${{ github.token }}
+        # There is no checkout for `gh` to read the repository from.
+        GH_REPO: ${{ github.repository }}
+      run: gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag
