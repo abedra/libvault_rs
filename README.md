@@ -14,7 +14,7 @@ Add this to your `Cargo.toml`
 
 ```toml
 [dependencies]
-libvault_rs = "0.0.5"
+libvault_rs = "0.1.0"
 ```
 
 Maintainers: see [RELEASING.md](RELEASING.md) to publish a new version.
