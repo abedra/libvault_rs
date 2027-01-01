@@ -42,8 +42,8 @@ The repository owner must do this before the first release.
    git push origin vX.Y.Z
    ```
 
-The next release should be **0.1.0**, because the TLS backend (now rustls) and
-the minimum Rust version (now 1.85) changed since 0.0.5.
+Before 1.0, raise the minor version for a breaking change, including a change of
+TLS backend or minimum Rust version.
 
 ## Recovery
 
