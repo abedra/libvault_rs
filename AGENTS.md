@@ -2,8 +2,9 @@
 
 ## Project context
 
-A Rust library (crate `libvault_rs`, edition 2021) for HashiCorp Vault. Endpoints
-are implemented as needed; the README has tables of what is supported.
+A Rust library (crate `libvault_rs`, edition 2024, minimum Rust 1.85) for
+HashiCorp Vault. Endpoints are implemented as needed; the README has tables of
+what is supported.
 
 - `src/client/` - `VaultClient` trait, HTTP client and errors
 - `src/auth/approle/` - AppRole login
@@ -28,8 +29,6 @@ Unit tests sit next to the code and use stub clients and JSON fixtures
 - The examples connect to `localhost:8200` over plain HTTP, and the setup in
   `examples/README.md` changes that Vault server (auth methods, policies, mounts,
   secrets). Use only a disposable server.
-- `examples/README.md` says `cargo run --example main`, but the examples present
-  are `key_value` and `sys`.
 - `Cargo.lock` is ignored by Git.
 
 ## Maintaining agent instructions

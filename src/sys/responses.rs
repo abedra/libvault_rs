@@ -11,7 +11,7 @@ pub struct HealthResponse {
     pub sealed: bool,
     pub server_time_utc: u64,
     pub standby: bool,
-    pub version: String
+    pub version: String,
 }
 
 #[derive(Debug, Deserialize, PartialEq)]
@@ -22,5 +22,5 @@ pub struct LeaderResponse {
     pub leader_address: String,
     pub leader_cluster_address: String,
     pub performance_standby: bool,
-    pub performance_standby_last_remote_wal: u64
+    pub performance_standby_last_remote_wal: u64,
 }

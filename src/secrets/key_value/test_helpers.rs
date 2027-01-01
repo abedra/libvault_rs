@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
-use serde_json::json;
 use super::responses::KeyValueResponse;
+use serde_json::json;
 
 #[allow(dead_code)]
 pub fn successful_v1_json_response() -> serde_json::Value {
