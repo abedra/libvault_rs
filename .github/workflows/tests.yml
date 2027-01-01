@@ -5,18 +5,126 @@ on:
     branches: [ "master" ]
   pull_request:
     branches: [ "master" ]
+  workflow_call:
+
+permissions:
+  contents: read
+
+# Only a newer push to the same pull request cancels a run. Every other run,
+# including one called by another workflow, gets a group of its own.
+concurrency:
+  group: tests-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
 
+defaults:
+  run:
+    # Unlike the implicit shell, this one fails when any command in a pipe does.
+    shell: bash
+
 jobs:
-  build:
-
+  lint:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 15
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - name: Install Rust
+      run: |
+        rustup toolchain install stable --profile minimal --component rustfmt,clippy
+        rustup default stable
+    - name: Check formatting
+      run: cargo fmt --check
+    - name: Lint
+      run: cargo clippy --all-targets -- -D warnings
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RUSTFLAGS: -D warnings
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - name: Install Rust
+      run: |
+        rustup toolchain install stable --profile minimal
+        rustup default stable
     - name: Build
-      run: cargo build --verbose
+      run: cargo build --all-targets
     - name: Run tests
-      run: cargo test --verbose
+      run: cargo test
+
+  msrv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - name: Install the minimum Rust version from Cargo.toml
+      run: |
+        msrv=$(cargo metadata --no-deps --format-version 1 | jq --exit-status --raw-output '.packages[0].rust_version')
+        rustup toolchain install "$msrv" --profile minimal
+        # Overrides the runner's default toolchain in the steps below.
+        echo "RUSTUP_TOOLCHAIN=$msrv" >> "$GITHUB_ENV"
+    - name: Build
+      run: |
+        cargo --version
+        cargo build --all-targets
+    - name: Run tests
+      run: cargo test
+
+  # The commands are the ones in AGENTS.md; change them together.
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - name: Install Rust
+      run: |
+        rustup toolchain install stable --profile minimal
+        rustup default stable
+    - name: Start Vault
+      run: docker compose -f docker/docker-compose.yml up -d --wait
+    - name: HTTP tests
+      run: cargo test --test vault -- --ignored
+    - name: Start Vault with TLS
+      run: |
+        docker compose -f docker/docker-compose.yml --profile tls up -d --wait vault-server-tls
+        mkdir -p target
+        docker compose -f docker/docker-compose.yml --profile tls cp vault-server-tls:/tmp/vault-ca.pem target/vault-ca.pem
+        cargo test --test vault_tls --no-run
+    # `--exact` succeeds without running anything if the name matches no test,
+    # so also check that one test ran.
+    - name: TLS test with the CA trusted
+      run: |
+        SSL_CERT_FILE="$PWD/target/vault-ca.pem" cargo test --test vault_tls -- --ignored --exact health_succeeds_when_ca_is_trusted | tee target/tls-test.log
+        grep -F 'test result: ok. 1 passed' target/tls-test.log
+    - name: TLS test with the CA not trusted
+      run: |
+        cargo test --test vault_tls -- --ignored --exact health_fails_when_ca_is_not_trusted | tee target/tls-test.log
+        grep -F 'test result: ok. 1 passed' target/tls-test.log
+    - name: Vault logs
+      if: failure()
+      run: docker compose -f docker/docker-compose.yml --profile tls logs --no-color
+
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - name: Install Rust
+      run: |
+        rustup toolchain install stable --profile minimal
+        rustup default stable
+    - name: Package without publishing
+      run: cargo publish --dry-run

@@ -16,10 +16,20 @@ what is supported.
 
 ## Build and checks
 
-CI (`.github/workflows/tests.yml`) runs on pushes and pull requests to `master`:
+CI (`.github/workflows/tests.yml`) runs on pushes and pull requests to `master`,
+and other workflows can call it. Its jobs:
 
-- `cargo build --verbose`
-- `cargo test --verbose`
+- `lint`: `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings`
+- `test`: `cargo build --all-targets` and `cargo test` on stable Rust, with
+  `RUSTFLAGS="-D warnings"`
+- `msrv`: the same two commands on the `rust-version` in `Cargo.toml`, without
+  `-D warnings`
+- `integration`: the tests against a real Vault, with the commands below. Change
+  the workflow and this file together.
+- `package`: `cargo publish --dry-run`, which publishes nothing
+
+Dependabot (`.github/dependabot.yml`) proposes weekly updates to the crates, the
+GitHub Actions and the Vault image.
 
 Unit tests sit next to the code and use stub clients and JSON fixtures
 (`test_helpers.rs`).
