@@ -1,5 +1,5 @@
-use std::collections::HashMap;
 use serde::Deserialize;
+use std::collections::HashMap;
 
 #[allow(dead_code)]
 #[derive(Debug, Deserialize, PartialEq)]
@@ -34,5 +34,5 @@ pub struct ApproleLoginResponse {
     pub renewable: bool,
     pub request_id: String,
     pub warnings: Option<String>,
-    pub wrap_info: Option<HashMap<String, String>>
+    pub wrap_info: Option<HashMap<String, String>>,
 }

@@ -8,6 +8,8 @@ A Rust library for [Hashicorp Vault](https://www.vaultproject.io/)
 
 ## Usage
 
+Requires Rust 1.85 or newer.
+
 Add this to your `Cargo.toml`
 
 ```toml

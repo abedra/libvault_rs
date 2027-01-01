@@ -1,4 +1,4 @@
-pub mod sys;
 pub mod auth;
-pub mod secrets;
 pub mod client;
+pub mod secrets;
+pub mod sys;

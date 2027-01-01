@@ -5,12 +5,8 @@ use libvault_rs::{
 
 #[tokio::main]
 async fn main() {
-    let vault_client: VaultHttpClient = VaultHttpClient::new(
-        "localhost",
-        8200,
-        false,
-        None as Option<String>
-    );
+    let vault_client: VaultHttpClient =
+        VaultHttpClient::new("localhost", 8200, false, None as Option<String>);
 
     println!("{:#?}", health(&vault_client).await);
     println!("{:#?}", leader(&vault_client).await);

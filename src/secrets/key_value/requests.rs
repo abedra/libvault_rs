@@ -34,25 +34,23 @@ impl KeyValue {
 
         match response {
             Err(e) => Err(e),
-            Ok(value) => {
-                match self.version {
-                    KeyValueVersion::One => {
-                        let convert: Result<KeyValueV1Response, serde_json::Error> =
-                            serde_json::from_value(value);
-                        match convert {
-                            Ok(value) => Ok(KeyValueResponse::new(value.data)),
-                            Err(e) => Err(VaultClientError::new(e.to_string())),
-                        }
+            Ok(value) => match self.version {
+                KeyValueVersion::One => {
+                    let convert: Result<KeyValueV1Response, serde_json::Error> =
+                        serde_json::from_value(value);
+                    match convert {
+                        Ok(value) => Ok(KeyValueResponse::new(value.data)),
+                        Err(e) => Err(VaultClientError::new(e.to_string())),
                     }
-                    KeyValueVersion::Two => {
-                        let convert: Result<KeyValueV2Response, serde_json::Error> =
-                            serde_json::from_value(value);
-                        match convert {
-                            Ok(value) => Ok(KeyValueResponse::new(value.data.data)),
-                            Err(e) => Err(VaultClientError::new(e.to_string())),
-                        }
+                }
+                KeyValueVersion::Two => {
+                    let convert: Result<KeyValueV2Response, serde_json::Error> =
+                        serde_json::from_value(value);
+                    match convert {
+                        Ok(value) => Ok(KeyValueResponse::new(value.data.data)),
+                        Err(e) => Err(VaultClientError::new(e.to_string())),
                     }
-                }                        
+                }
             },
         }
     }
@@ -70,27 +68,32 @@ mod test {
     use super::{KeyValue, KeyValueVersion};
     use crate::{
         client::vault::{AuthenticatedVaultClient, Parameters, VaultClient, VaultClientError},
-        secrets::key_value::{
-            test_helpers::{
-                successful_key_value_response, successful_v1_json_response,
-                successful_v2_json_response,
-            },
+        secrets::key_value::test_helpers::{
+            successful_key_value_response, successful_v1_json_response, successful_v2_json_response,
         },
     };
-    use futures::{future::BoxFuture, FutureExt};
+    use futures::{FutureExt, future::BoxFuture};
     use serde_json::json;
-    
 
     struct StubClient {
         response: serde_json::Value,
     }
 
     impl VaultClient for StubClient {
-        fn read(&self, _: String, _: Option<String>) -> BoxFuture<Result<serde_json::Value, VaultClientError>> {
+        fn read(
+            &self,
+            _: String,
+            _: Option<String>,
+        ) -> BoxFuture<'_, Result<serde_json::Value, VaultClientError>> {
             async { Ok(self.response.to_owned()) }.boxed()
         }
 
-        fn create(&self, _: String, _: Option<String>, _: Parameters) -> BoxFuture<Result<serde_json::Value, VaultClientError>> {
+        fn create(
+            &self,
+            _: String,
+            _: Option<String>,
+            _: Parameters,
+        ) -> BoxFuture<'_, Result<serde_json::Value, VaultClientError>> {
             unimplemented!()
         }
 

@@ -1,19 +1,19 @@
 [package]
 name = "libvault_rs"
 version = "0.0.5"
-edition = "2021"
+edition = "2024"
+rust-version = "1.85"
 authors = ["Aaron Bedra <aaron@aaronbedra.com>"]
 license = "MIT"
 description = "A Rust library for Hashicorp Vault"
-homepage = "https://github.com/abedra/libvault_rs"
 documentation = "https://docs.rs/libvault_rs"
 repository = "https://github.com/abedra/libvault_rs"
 readme = "README.md"
 
 
 [dependencies]
-reqwest = { version = "0.11.11", features = ["json"] }
-tokio = { version = "1.20.1", features = ["full"] }
-serde = { version = "1.0.144", features = ["derive"] }
-serde_json = "1.0.89"
-futures = "0.3"
+reqwest = { version = "0.13.6", features = ["json"] }
+tokio = { version = "1.55.1", features = ["full"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.158"
+futures = "0.3.34"

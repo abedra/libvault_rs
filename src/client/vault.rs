@@ -1,11 +1,11 @@
-use std::collections::HashMap;
-use futures::{future::BoxFuture, FutureExt};
-use reqwest::{Client, Body, header::HeaderMap};
+use futures::{FutureExt, future::BoxFuture};
+use reqwest::{Body, Client, header::HeaderMap};
 use serde::Serialize;
+use std::collections::HashMap;
 
 #[derive(Debug, PartialEq)]
 pub struct VaultClientError {
-    pub error: String
+    pub error: String,
 }
 
 impl VaultClientError {
@@ -18,12 +18,14 @@ impl VaultClientError {
 pub enum ParameterValue {
     Int(i32),
     Str(&'static str),
-    String(String)
+    String(String),
 }
 
 impl Serialize for ParameterValue {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where S: serde::Serializer {
+    where
+        S: serde::Serializer,
+    {
         match self {
             ParameterValue::Int(value) => serializer.serialize_i32(*value),
             ParameterValue::Str(value) => serializer.serialize_str(value),
@@ -34,7 +36,7 @@ impl Serialize for ParameterValue {
 
 #[derive(Serialize, Default, Debug, PartialEq)]
 pub struct Parameters {
-    pub value: HashMap<&'static str, ParameterValue>
+    pub value: HashMap<&'static str, ParameterValue>,
 }
 
 impl Parameters {
@@ -50,14 +52,23 @@ impl From<Parameters> for Body {
 }
 
 pub trait VaultClient {
-    fn read(&self, url: String, token: Option<String>) -> BoxFuture<Result<serde_json::Value, VaultClientError>>;
-    fn create(&self, url: String, token: Option<String>, parameters: Parameters) -> BoxFuture<Result<serde_json::Value, VaultClientError>>;
+    fn read(
+        &self,
+        url: String,
+        token: Option<String>,
+    ) -> BoxFuture<'_, Result<serde_json::Value, VaultClientError>>;
+    fn create(
+        &self,
+        url: String,
+        token: Option<String>,
+        parameters: Parameters,
+    ) -> BoxFuture<'_, Result<serde_json::Value, VaultClientError>>;
     fn base_url(&self) -> String;
 }
 
 pub struct AuthenticatedVaultClient {
     pub client: Box<dyn VaultClient>,
-    pub token: String
+    pub token: String,
 }
 
 impl AuthenticatedVaultClient {
@@ -71,22 +82,22 @@ pub struct VaultHttpClient {
     host: String,
     port: u16,
     tls: bool,
-    namespace: Option<String>
+    namespace: Option<String>,
 }
 
 impl VaultHttpClient {
     pub fn new(
-        host: impl Into<String>, 
-        port: u16, 
-        tls: bool, 
+        host: impl Into<String>,
+        port: u16,
+        tls: bool,
         namespace: Option<impl Into<String>>,
     ) -> Self {
         Self {
             client: Client::new(),
-            host: host.into(), 
+            host: host.into(),
             port,
             tls,
-            namespace: namespace.map(|value| value.into())
+            namespace: namespace.map(|value| value.into()),
         }
     }
 
@@ -98,37 +109,57 @@ impl VaultHttpClient {
         if let Some(namespace) = &self.namespace {
             headers.insert("X-Vault-Namespace", namespace.parse().unwrap());
         }
-        headers        
+        headers
     }
 }
 
 impl VaultClient for VaultHttpClient {
-    fn read(&self, url: String, token: Option<String>) -> BoxFuture<Result<serde_json::Value, VaultClientError>> {
+    fn read(
+        &self,
+        url: String,
+        token: Option<String>,
+    ) -> BoxFuture<'_, Result<serde_json::Value, VaultClientError>> {
         async {
-            match self.client.get(url).headers(self.build_headers(token)).send().await {
-                Ok(v) => {
-                    match v.json::<serde_json::Value>().await {
-                        Ok(v) => Ok(v),
-                        Err(e) => Err(VaultClientError::new(e.to_string())),
-                    }
+            match self
+                .client
+                .get(url)
+                .headers(self.build_headers(token))
+                .send()
+                .await
+            {
+                Ok(v) => match v.json::<serde_json::Value>().await {
+                    Ok(v) => Ok(v),
+                    Err(e) => Err(VaultClientError::new(e.to_string())),
                 },
                 Err(e) => Err(VaultClientError::new(e.to_string())),
             }
-        }.boxed()
+        }
+        .boxed()
     }
 
-    fn create(&self, url: String, token: Option<String>, parameters: Parameters) -> BoxFuture<Result<serde_json::Value, VaultClientError>> {
+    fn create(
+        &self,
+        url: String,
+        token: Option<String>,
+        parameters: Parameters,
+    ) -> BoxFuture<'_, Result<serde_json::Value, VaultClientError>> {
         async {
-            match self.client.post(url).headers(self.build_headers(token)).body(parameters).send().await {
-                Ok(v) => {
-                    match v.json::<serde_json::Value>().await {
-                        Ok(v) => Ok(v),
-                        Err(e) => Err(VaultClientError::new(e.to_string())),
-                    }
+            match self
+                .client
+                .post(url)
+                .headers(self.build_headers(token))
+                .body(parameters)
+                .send()
+                .await
+            {
+                Ok(v) => match v.json::<serde_json::Value>().await {
+                    Ok(v) => Ok(v),
+                    Err(e) => Err(VaultClientError::new(e.to_string())),
                 },
                 Err(e) => Err(VaultClientError::new(e.to_string())),
-            }            
-        }.boxed()
+            }
+        }
+        .boxed()
     }
 
     fn base_url(&self) -> String {
